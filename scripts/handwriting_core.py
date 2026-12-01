@@ -60,17 +60,22 @@ def char_w(font, ch, size_px):
 
 # ---------- 单字绘制 ----------
 def elastic_warp(g, strength=0.3, sigma=6):
-    """轻微弹性变形：模拟手写运笔时字形的自然不稳"""
-    arr = np.array(g).astype(np.float32)
-    h, w = arr.shape[:2]
+    """轻微弹性变形。字形是单色的，只对 alpha 通道重采样，比 4 通道快约 4 倍"""
+    arr = np.array(g)
+    alpha = arr[:, :, 3].astype(np.float32)
+    if alpha.max() == 0:
+        return g
+    h, w = alpha.shape
     dx = gaussian_filter(np.random.randn(h, w), sigma) * strength * 27
     dy = gaussian_filter(np.random.randn(h, w), sigma) * strength * 27
     yy, xx = np.mgrid[0:h, 0:w]
-    coords = np.array([yy + dy, xx + dx])
-    out = np.zeros_like(arr)
-    for c in range(arr.shape[2]):
-        out[:, :, c] = map_coordinates(arr[:, :, c], coords, order=1, mode="constant", cval=0)
-    return Image.fromarray(out.astype(np.uint8))
+    a2 = map_coordinates(alpha, np.array([yy + dy, xx + dx]), order=1, mode="constant", cval=0)
+    out = np.empty_like(arr)
+    out[:, :, 0] = arr[:, :, 0]
+    out[:, :, 1] = arr[:, :, 1]
+    out[:, :, 2] = arr[:, :, 2]
+    out[:, :, 3] = np.clip(a2, 0, 255).astype(np.uint8)
+    return Image.fromarray(out)
 
 
 def draw_char(canvas, ch, cx, cy, font, size_px,
@@ -129,7 +134,7 @@ def wrap_paras(paras, font, max_w, indent_px, size_px):
 
 
 def render_block(canvas, paras, box_pt, font_path, size_pt=15, line_h_pt=19.5,
-                 indent_chars=2, top_pad_pt=4, left_pad_pt=4):
+                 indent_chars=2, top_pad_pt=4, left_pad_pt=4, para_gap=0.1):
     """在 pt 坐标框内渲染多段文字，返回 (最后 y 像素, 框底 y 像素)"""
     x0, y0, x1, y1 = [v * Z for v in box_pt]
     size_px = size_pt * Z
@@ -150,8 +155,33 @@ def render_block(canvas, paras, box_pt, font_path, size_pt=15, line_h_pt=19.5,
                 if ch in PUNCT_AFTER:
                     x += size_px * 0.12
             y += line_h + random.uniform(-1.0, 1.0)
-        y += line_h * 0.35
+        y += line_h * para_gap
     return y, y1
+
+
+def auto_render_block(canvas, paras, box_pt, font_path,
+                      sizes=(19.0, 18.5, 18.0, 17.5, 17.0, 16.5, 16.0,
+                             15.5, 15.0, 14.5, 14.0),
+                      lh_ratio=1.45, para_gap=0.1):
+    """从大到小试字号，选第一个能装下的——让每个栏目尽量写满（真人写满格子也是这么做的）"""
+    x0, y0, x1, y1 = [v * Z for v in box_pt]
+    max_w = (x1 - x0) - 4 * Z - 14
+    avail = (y1 - y0) - 8 * Z
+    chosen = sizes[-1]
+    for s in sizes:
+        size_px = s * Z
+        font = ImageFont.truetype(font_path, int(round(size_px)))
+        lines = wrap_paras(paras, font, max_w, size_px * 2, size_px)
+        n = sum(len(l) for l in lines)
+        overhead = (4 + s * 0.85) * Z      # top_pad + 首行偏移
+        jitter = n * 2.2                   # 逐行基线抖动的安全余量
+        total = (overhead + n * s * lh_ratio * Z
+                 + len(paras) * s * lh_ratio * Z * para_gap + jitter)
+        if total <= avail:
+            chosen = s
+            break
+    return render_block(canvas, paras, box_pt, font_path, chosen, chosen * lh_ratio,
+                        para_gap=para_gap)
 
 
 def draw_field(canvas, text, box_pt, font_path, size_pt=11, max_lines=2, align="left"):
