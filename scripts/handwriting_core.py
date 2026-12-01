@@ -224,6 +224,16 @@ def draw_field(canvas, text, box_pt, font_path, size_pt=11, max_lines=2, align="
     return True
 
 
+def draw_text_line(canvas, line, x, y, font, size_px):
+    """逐字画一整行（y 为字中心）"""
+    for ch in line:
+        cw = char_w(font, ch, size_px)
+        draw_char(canvas, ch, x + cw / 2, y, font, size_px)
+        x += cw + random.uniform(-0.8, 1.2)
+        if ch in PUNCT_AFTER:
+            x += size_px * 0.12
+
+
 def draw_line(canvas, text, box_pt, font_path, size_pt=11, align="center"):
     """单行文字（封面横线填空等）"""
     x0, y0, x1, y1 = [v * Z for v in box_pt]

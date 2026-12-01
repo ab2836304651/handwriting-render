@@ -81,29 +81,35 @@ def main():
     max_y = (hc.PAGE_H_PT - bottom) * hc.Z
 
     title, blocks = parse_md(args.input)
+    size_px = args.size * hc.Z
+    font = ImageFont.truetype(args.font, int(round(size_px)))
+    indent_px = size_px * 2
+    line_h = args.line_height * hc.Z
+
     pages, img = [], hc.new_page()
     hc.PAGE_TILT = random.uniform(-1.5, 1.5)
-    y = top * hc.Z
+    y = top * hc.Z + size_px * 0.85
     if title:
-        y = draw_title(img, title, y, args.font, args.title_size)
-        y += 18 * hc.Z
+        y = draw_title(img, title, top * hc.Z, args.font, args.title_size) + 12 * hc.Z + size_px * 0.85
+
+    def newpage():
+        nonlocal img, y
+        pages.append(img)
+        img = hc.new_page()
+        hc.PAGE_TILT = random.uniform(-1.5, 1.5)
+        y = top * hc.Z + size_px * 0.85
 
     for kind, text in blocks:
-        box = (left, y / hc.Z, hc.PAGE_W_PT - right, hc.PAGE_H_PT - bottom)
-        if kind == "h":
-            need = args.size * hc.Z * 2.2
-            indent = 0
-        else:
-            need = measure([text], args.font, max_w, args.size, args.line_height)
-            indent = 2
-        if y + need > max_y:
-            pages.append(img)
-            img = hc.new_page()
-            hc.PAGE_TILT = random.uniform(-1.5, 1.5)
-            y = top * hc.Z
-            box = (left, y / hc.Z, hc.PAGE_W_PT - right, hc.PAGE_H_PT - bottom)
-        y = hc.render_block(img, [text], box, args.font, args.size, args.line_height,
-                            indent_chars=indent)[0]
+        # 逐行排版：段落可跨页，避免整段跳页留下大片空白
+        wrapped = hc.wrap_paras([text], font, max_w * hc.Z,
+                                0 if kind == "h" else indent_px, size_px)[0]
+        for i, line in enumerate(wrapped):
+            if y + line_h > max_y:
+                newpage()
+            x = left * hc.Z + (indent_px if (kind == "p" and i == 0) else 0) + random.uniform(-3, 3)
+            hc.draw_text_line(img, line, x, y, font, size_px)
+            y += line_h + random.uniform(-1.0, 1.0)
+        y += line_h * 0.15
     pages.append(img)
 
     hc.save_pdf(pages, args.output)
