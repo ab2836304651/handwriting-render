@@ -1,6 +1,6 @@
 # 字体授权说明
 
-本目录内两款字体均为 **SIL Open Font License 1.1 (OFL-1.1)**，可免费用于个人与商业用途，允许修改、嵌入、再分发。
+本目录内三款字体均为 **SIL Open Font License 1.1 (OFL-1.1)**，可免费用于个人与商业用途，允许修改、嵌入、再分发。
 
 ## JasonHandwriting8.ttf
 
@@ -15,6 +15,14 @@
 - 作者：Steve-Yuu
 - 来源：https://github.com/Steve-Yuu/YShi-Written
 - 授权：SIL OFL 1.1
+
+## ZenKurenaido-Regular.ttf
+
+- 名称：Zen Kurenaido（ずんくれないど）
+- 作者：The Zen Kurenaido Project Authors
+- 来源：https://github.com/googlefonts/zen-kurenaido（Google Fonts）
+- 授权：SIL OFL 1.1（许可证全文见 `ZenKurenaido-OFL.txt`）
+- 用途：**日文材料**的主字体（含假名与日文汉字）。缺点是缺简体中文，须配 Jason8 兜底。
 
 ## OFL 1.1 的关键约束
 

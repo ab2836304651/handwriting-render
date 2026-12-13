@@ -53,7 +53,7 @@ def main():
     ap.add_argument("--seed", type=int, default=20261130)
     args = ap.parse_args()
 
-    random.seed(args.seed)
+    hc.seed_all(args.seed)
     spec = json.load(open(args.fields_json, encoding="utf-8"))
     font_path = spec.get("font", hc.FONT_MAIN)
     hc.init_cmaps(font_path)
